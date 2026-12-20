@@ -2,7 +2,7 @@
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import { expect, it } from "vitest";
 
-it("attaches the file behind a chat link to the drag and leaves other links alone", async () => {
+it("attaches the file or folder behind a chat link and leaves other links alone", async () => {
   const app = await loadPluginApp(() => import("./app"));
   const slot = renderSlot(app.appOverlays[0]!, {}, { rpc: { attachFile: () => null } });
 
@@ -23,9 +23,17 @@ it("attaches the file behind a chat link to the drag and leaves other links alon
     return Object.fromEntries(data);
   };
 
-  expect(drag("https://example.com/report.md")).toEqual({ "text/uri-list": "https://example.com/report.md" });
-  const path = "/Users/me/отчёт #1.pdf";
-  expect(drag("file:///Users/me/%D0%BE%D1%82%D1%87%D1%91%D1%82%20%231.pdf#L12")).toEqual({ "text/plain": path });
-  expect(slot.inspection.rpcCalls).toMatchObject([{ method: "attachFile", input: { path } }]);
+  for (const href of ["https://example.com/report.md", "/projects/p1/threads/t1"]) {
+    expect(drag(href)).toEqual({ "text/uri-list": href });
+  }
+  const links = {
+    "file:///Users/me/%D0%BE%D1%82%D1%87%D1%91%D1%82%20%231.pdf#L12": "/Users/me/отчёт #1.pdf",
+    "/Users/me/%D0%BF%D0%B0%D0%BF%D0%BA%D0%B0%202/": "/Users/me/папка 2/",
+    "/tmp/LICENSE": "/tmp/LICENSE",
+  };
+  for (const [href, path] of Object.entries(links)) expect(drag(href)).toEqual({ "text/plain": path });
+  expect(slot.inspection.rpcCalls).toMatchObject(
+    Object.values(links).map((path) => ({ method: "attachFile", input: { path } })),
+  );
   slot.lifecycle.unmount();
 });

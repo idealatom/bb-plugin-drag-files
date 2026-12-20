@@ -3,10 +3,14 @@ import { toast } from "sonner";
 import { definePluginApp, useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract } from "./server";
 
-/** bb renders local files in chat as `<a href="file:///absolute/path">`. */
-function fileLinkPath(target: EventTarget | null): string | null {
-  const link = target instanceof Element ? target.closest<HTMLAnchorElement>('a[href^="file:///"]') : null;
-  return link === null ? null : decodeURIComponent(new URL(link.href).pathname);
+/** Absolute paths that bb links as they are. No bb route starts like this. */
+const BARE_PATH = /^\/(Users|Volumes|Applications|Library|opt|private|tmp|var)\//;
+
+/** bb links files as `file:///path/name.ext`, and folders and names without an extension as the bare path. */
+function localLinkPath(target: EventTarget | null): string | null {
+  const href = (target instanceof Element && target.closest("a")?.getAttribute("href")) || "";
+  if (!href.startsWith("file:///") && !BARE_PATH.test(href)) return null;
+  return decodeURIComponent(new URL(href, "file:///").pathname);
 }
 
 /** Drags the path as text; the server swaps that text for the file while the drag is in flight. */
@@ -14,7 +18,7 @@ function FileLinkDrag() {
   const rpc = useRpc<typeof rpcContract>();
   useEffect(() => {
     const onDragStart = (event: DragEvent) => {
-      const path = fileLinkPath(event.target);
+      const path = localLinkPath(event.target);
       if (path === null || event.dataTransfer === null) return;
       event.stopPropagation();
       event.dataTransfer.clearData();

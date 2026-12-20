@@ -1,6 +1,14 @@
 {
   "name": "bb-plugin-drag-files",
   "version": "0.1.0",
+  "keywords": [
+    "bb-plugin",
+    "drag-and-drop",
+    "files",
+    "finder",
+    "telegram",
+    "macos"
+  ],
   "private": true,
   "license": "MIT",
   "repository": {
@@ -14,13 +22,16 @@
   },
   "bb": {
     "name": "Drag Files",
-    "description": "Drag a file link from a chat straight into Telegram, Finder or any other Mac app.",
+    "description": "Drag a file or folder link from a chat straight into Telegram, Finder or any other Mac app.",
     "branding": {
       "icon": "File"
     },
     "server": "./server.ts",
     "app": "./app.tsx",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "thread-content"
   },
   "scripts": {
     "build": "bb plugin build",
